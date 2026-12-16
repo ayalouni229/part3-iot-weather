@@ -4,16 +4,29 @@ const axios = require("axios");
 const LATITUDE = 36.75;
 const LONGITUDE = 3.06;
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function requestWithRetry(url, params, retries = 3) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const response = await axios.get(url, { params, timeout: 10000 });
+      return response;
+    } catch (err) {
+      const isRateLimited = err.response && err.response.status === 429;
+      if (!isRateLimited || attempt === retries) throw err;
+      console.log(`Open-Meteo rate limit, retry ${attempt} in 10 seconds...`);
+      await sleep(10000);
+    }
+  }
+}
+
 async function fetchWeather() {
   const url = "https://api.open-meteo.com/v1/forecast";
-  const response = await axios.get(url, {
-    params: {
-      latitude: LATITUDE,
-      longitude: LONGITUDE,
-      current_weather: true,
-      hourly: "relativehumidity_2m",
-    },
-    timeout: 10000,
+  const response = await requestWithRetry(url, {
+    latitude: LATITUDE,
+    longitude: LONGITUDE,
+    current_weather: true,
+    hourly: "relativehumidity_2m",
   });
 
   const data = response.data;
