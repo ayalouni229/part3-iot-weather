@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IoT Weather Monitor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>IoT Weather Monitor</h1>
+    <p>Temperature and humidity collected from Open-Meteo</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Current Reading</h2>
+      <div class="current">
+        <div class="metric">
+          <span class="label">Temperature</span>
+          <span id="current-temp" class="value">--</span>
+        </div>
+        <div class="metric">
+          <span class="label">Humidity</span>
+          <span id="current-humidity" class="value">--</span>
+        </div>
+      </div>
+      <p id="current-time" class="muted"></p>
+      <button id="fetch-now" type="button">Fetch Now</button>
+      <p id="status" class="muted"></p>
+    </section>
+
+    <section class="card">
+      <h2>Last 24 Hours</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Temperature (°C)</th>
+              <th>Humidity (%)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="last24-body">
+            <tr><td colspan="4" class="muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
