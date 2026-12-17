@@ -1,14 +1,14 @@
 const axios = require("axios");
 
-// Algiers coordinates (matches the Open-Meteo example in the assignment)
+// Algiers coordinates
 const LATITUDE = 36.75;
 const LONGITUDE = 3.06;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Waits longer between attempts: 15s, then 30s, then 60s
+// Source principale : Open-Meteo, avec deux nouvelles tentatives espacées
 async function requestWithRetry(url, params) {
-  const waits = [15000, 30000, 60000];
+  const waits = [10000, 20000];
   for (let attempt = 0; attempt <= waits.length; attempt++) {
     try {
       return await axios.get(url, { params, timeout: 10000 });
@@ -21,9 +21,8 @@ async function requestWithRetry(url, params) {
   }
 }
 
-async function fetchWeather() {
-  const url = "https://api.open-meteo.com/v1/forecast";
-  const response = await requestWithRetry(url, {
+async function fetchFromOpenMeteo() {
+  const response = await requestWithRetry("https://api.open-meteo.com/v1/forecast", {
     latitude: LATITUDE,
     longitude: LONGITUDE,
     current_weather: true,
@@ -33,7 +32,6 @@ async function fetchWeather() {
   const data = response.data;
   const current = data.current_weather;
 
-  // Current humidity: take the hourly value whose time matches the current weather time
   let humidity = null;
   const hourlyTimes = data.hourly?.time || [];
   const hourlyHumidity = data.hourly?.relativehumidity_2m || [];
@@ -49,6 +47,33 @@ async function fetchWeather() {
     humidity,
     timestamp: new Date(current.time + ":00Z"),
   };
+}
+
+// Secours : MET Norway (exige un User-Agent identifiant l'application)
+async function fetchFromMetNorway() {
+  const response = await axios.get("https://api.met.no/weatherapi/locationforecast/2.0/compact", {
+    params: { lat: LATITUDE, lon: LONGITUDE },
+    headers: { "User-Agent": "part3-iot-weather/1.0 github.com/ayalouni229/part3-iot-weather" },
+    timeout: 10000,
+  });
+
+  const first = response.data.properties.timeseries[0];
+  const details = first.data.instant.details;
+
+  return {
+    temperature: details.air_temperature,
+    humidity: details.relative_humidity,
+    timestamp: new Date(first.time),
+  };
+}
+
+async function fetchWeather() {
+  try {
+    return await fetchFromOpenMeteo();
+  } catch (err) {
+    console.log(`Open-Meteo failed (${err.message}), using MET Norway fallback`);
+    return await fetchFromMetNorway();
+  }
 }
 
 module.exports = fetchWeather;
